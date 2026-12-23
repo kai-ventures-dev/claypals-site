@@ -52,7 +52,8 @@
   }
 
   function selectPromo(country, now) {
-    const offer = OFFERS[country] || null;
+    // Own keys only, so "constructor" or "__proto__" is no offer. Not Object.hasOwn: Safari before 15.4 lacks it.
+    const offer = Object.prototype.hasOwnProperty.call(OFFERS, country || "") ? OFFERS[country] : null;
     return offer?.windows.find((w) => now >= w.from && now < w.to) || null;
   }
 

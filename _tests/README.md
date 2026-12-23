@@ -45,9 +45,12 @@ through a change; eight zones outside the sale; the page compared with the same
 page without `promo.js`; the banner link; consent, storage and click tracking with
 the banner showing; and layout at five screen sizes, light and dark.
 
-Recorded runs, 2026-12-23: GREEN, 2444 checks, in Chrome and in WebKit. Against
+Recorded runs, 2026-12-23: GREEN, 2451 checks, in Chrome and in WebKit. Against
 `fixtures/promo.pr2-34008a3.js` (the banner as first proposed, switching at 05:00
-UTC): RED, 864 failures in Chrome and 876 in WebKit.
+UTC): RED, 864 failures in Chrome and 876 in WebKit. Against `promo.js` as it was at
+commit 25872cb, which looked up the country without an own-key guard
+(`git show 25872cb:assets/js/promo.js`): RED, 4 failures, `selectPromo` throwing for
+"constructor", "__proto__", "toString" and "hasOwnProperty".
 
 Not covered: Safari itself (WebKit is its engine, not the app), real devices, and
 the App Store's own switch-over. `aeo-website.spec.js` still expects the November

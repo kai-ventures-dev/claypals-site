@@ -112,7 +112,10 @@ function expectState(name, got, pg, zone, t) {
     const t = at(cc, day) + d, got = selectPromo(cc, t);
     check(`selectPromo ${cc} ${new Date(t).toISOString()}`, (got ? got.kind + got.price : null) === (stateAt(cc, t) ? stateAt(cc, t) + OFFER[cc][stateAt(cc, t)] : null), got);
   }
-  for (const cc of ['KZ', 'FR', 'MX', null]) check(`selectPromo ${cc} never has an offer`, selectPromo(cc, at('US', '2026-12-26')) === null);
+  for (const cc of ['KZ', 'FR', 'MX', null, undefined, '', 'us', 'constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    let got; try { got = selectPromo(cc, at('US', '2026-12-26')); } catch (e) { got = 'threw: ' + e.message; }
+    check(`selectPromo ${JSON.stringify(cc)} never has an offer and never throws`, got === null, got);
+  }
   for (const [tz, cc] of ZONES) check(`countryOf ${tz}`, countryOf(tz) === cc);
   for (const tz of EXCLUDED) check(`countryOf ${tz} is no sale country`, countryOf(tz) === null);
 

@@ -7,7 +7,7 @@
   // Visitor country, guessed from the browser's time zone. No IP lookup, nothing stored or sent.
   const ZONES = {
     US: "America/New_York America/Detroit America/Chicago America/Denver America/Boise America/Phoenix America/Los_Angeles America/Anchorage America/Juneau America/Sitka America/Metlakatla America/Yakutat America/Nome America/Adak Pacific/Honolulu America/Puerto_Rico America/Menominee America/Indianapolis America/Fort_Wayne America/Louisville US/Eastern US/Central US/Mountain US/Pacific US/Alaska US/Hawaii US/Arizona US/Michigan",
-    CA: "America/Toronto America/Montreal America/Vancouver America/Edmonton America/Winnipeg America/Halifax America/St_Johns America/Regina America/Moncton America/Glace_Bay America/Goose_Bay America/Iqaluit America/Rankin_Inlet America/Resolute America/Cambridge_Bay America/Inuvik America/Yellowknife America/Whitehorse America/Dawson America/Dawson_Creek America/Fort_Nelson America/Creston America/Swift_Current America/Thunder_Bay America/Nipigon America/Rainy_River America/Pangnirtung America/Atikokan America/Blanc-Sablon",
+    CA: "America/Toronto America/Montreal America/Vancouver America/Edmonton America/Winnipeg America/Halifax America/St_Johns America/Regina America/Moncton America/Glace_Bay America/Goose_Bay America/Iqaluit America/Rankin_Inlet America/Resolute America/Cambridge_Bay America/Inuvik America/Yellowknife America/Whitehorse America/Dawson America/Dawson_Creek America/Fort_Nelson America/Creston America/Swift_Current America/Thunder_Bay America/Nipigon America/Rainy_River America/Pangnirtung America/Atikokan America/Coral_Harbour America/Blanc-Sablon",
     GB: "Europe/London Europe/Belfast GB"
   };
   function countryOf(zone) {
@@ -17,24 +17,39 @@
     return Object.keys(ZONES).find(code => ZONES[code].split(" ").includes(zone)) || null;
   }
 
-  // Apple switches US and Canada prices at 04:00Z (11 PM Eastern), UK prices at midnight UK time.
-  const schedule = (sale, flash, hour, flashUntil) => {
+  // When a price change dated D starts in each App Store, in UTC: US and Canada 04:00, UK 00:00.
+  // Read on 2026-12-23 for Dec 26, Dec 27 and Jan 4 from Apple's date selector on "App Store pricing
+  // and availability start times by country or region". Not midnight Eastern, which is 05:00.
+  const schedule = (sale, flash, hour) => {
     const day = (date) => Date.parse(`${date}T${hour}:00:00Z`);
+    const end = day("2027-01-04");
     return [
-      { kind: "sale", price: sale, from: day("2026-12-23"), to: day("2026-12-26"), until: "until Jan 3" },
-      { kind: "flash", price: flash, from: day("2026-12-26"), to: day("2026-12-27"), until: flashUntil },
-      { kind: "sale", price: sale, from: day("2026-12-27"), to: day("2027-01-04"), until: "until Jan 3" },
+      { kind: "sale", price: sale, from: day("2026-12-23"), to: day("2026-12-26"), ends: end },
+      { kind: "flash", price: flash, from: day("2026-12-26"), to: day("2026-12-27"), ends: day("2026-12-27") },
+      { kind: "sale", price: sale, from: day("2026-12-27"), to: end, ends: end },
     ];
   };
   const OFFERS = {
-    US: { place: "the US", was: "$4.99", windows: schedule("$1.99", "$0.99", "04", "until 11 PM ET on Dec 26") },
-    CA: { place: "Canada", was: "CA$6.99", windows: schedule("CA$2.99", "CA$0.99", "04", "until 11 PM ET on Dec 26") },
-    GB: { place: "the UK", was: "£4.99", windows: schedule("£1.99", "£0.99", "00", "today only, Dec 26") },
+    US: { place: "the US", was: "$4.99", windows: schedule("$1.99", "$0.99", "04") },
+    CA: { place: "Canada", was: "CA$6.99", windows: schedule("CA$2.99", "CA$0.99", "04") },
+    GB: { place: "the UK", was: "£4.99", windows: schedule("£1.99", "£0.99", "00") },
   };
   const PRODUCTS = {
     "6794948298": "all 23 animals in ClayPals: Toddler Puzzles",
     "6798962112": "all 28 foods in ClayPals: Fruits & Veggies",
   };
+
+  // When the offer ends on the visitor's own clock. Apple's US and Canada day turns over at 8 pm
+  // Pacific and 11 pm Eastern, so "today only, Dec 26" is true only where it turns over at midnight.
+  function untilText(promo) {
+    const end = new Date(promo.ends);
+    const date = (d) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    if (!end.getHours() && !end.getMinutes()) {
+      const last = date(new Date(promo.ends - 1));
+      return promo.kind === "flash" ? `today only, ${last}` : `until ${last}`;
+    }
+    return `until ${end.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} on ${date(end)}`;
+  }
 
   function selectPromo(country, now) {
     const offer = OFFERS[country] || null;
@@ -74,15 +89,17 @@
 
     function mount(promo) {
       const label = promo.kind === "flash" ? "24-hour flash sale" : "Holiday Sale";
+      const until = untilText(promo);
       const banner = make("aside", "", "cp-holiday");
       banner.setAttribute("aria-label", label);
       const copy = make("p");
       copy.append(
         make("strong", `${label}: ${product} for ${promo.price} (was ${offer.was})`),
-        ` in ${offer.place}, ${promo.until}. One purchase, no subscription. Prices vary by App Store country.`,
+        ` in ${offer.place}, ${until}. One purchase, no subscription. Prices vary by App Store country.`,
       );
       const link = make("a", "Get it on the App Store");
-      link.href = storeUrl.href;
+      // The page links to the US store; the banner quotes this visitor's country, so it links there.
+      link.href = storeUrl.href.replace("apps.apple.com/us/", `apps.apple.com/${country.toLowerCase()}/`);
       link.dataset.cta = "holiday-banner";
       banner.append(copy, link);
 
@@ -93,10 +110,12 @@
         .cp-holiday a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:.15em}
         @media(max-height:450px){.cp-holiday{padding-block:.3rem;font-size:.8rem;line-height:1.35}}
         .price-split .cp-holiday-original{color:var(--ink-soft);font-size:.8em}
+        .cp-holiday-original span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
       `);
-      const original = make("s", offer.was, "cp-holiday-original");
-      original.setAttribute("aria-label", `Regular price ${offer.was}`);
-      const note = make("p", `${label} price in ${offer.place}, ${promo.until}`, "cp-holiday-note");
+      // aria-label on <s> is not read out, so the words are in the text, hidden from sight only.
+      const original = make("s", "", "cp-holiday-original");
+      original.append(make("span", "Regular price "), offer.was);
+      const note = make("p", `${label} price in ${offer.place}, ${until}`, "cp-holiday-note");
       const amountWas = [...amount.childNodes];
 
       document.head.append(style);
@@ -120,7 +139,8 @@
         active = next;
       }
       const boundary = offer.windows.flatMap(w => [w.from, w.to]).filter(t => t > now).sort((a, b) => a - b)[0];
-      if (boundary) timer = window.setTimeout(update, Math.min(boundary - now, 2147483647));
+      // At most a minute: timers stop while a laptop sleeps, so one long timer can fire hours late.
+      if (boundary) timer = window.setTimeout(update, Math.min(boundary - now, 60000));
     }
 
     document.addEventListener("visibilitychange", update);

@@ -30,17 +30,17 @@ const snapshot = p => p.evaluate(() => document.body.textContent.replace(/\s+/g,
 
 const CASES = [
   ["America/Chicago", "2026-12-23T12:00:00Z", "$1.99", "until Jan 3"],
-  ["America/Chicago", "2026-12-26T04:59:00Z", "$1.99", "until Jan 3"],
-  ["America/Chicago", "2026-12-26T05:00:00Z", "$0.99", "today only, Dec 26"],
-  ["America/Chicago", "2026-12-27T04:59:00Z", "$0.99", "today only, Dec 26"],
-  ["America/Chicago", "2026-12-27T05:00:00Z", "$1.99", "until Jan 3"],
-  ["America/Chicago", "2027-01-04T04:59:00Z", "$1.99", "until Jan 3"],
+  ["America/Chicago", "2026-12-26T03:59:00Z", "$1.99", "until Jan 3"],
+  ["America/Chicago", "2026-12-26T04:00:00Z", "$0.99", "until 11 PM ET on Dec 26"],
+  ["America/Chicago", "2026-12-27T03:59:00Z", "$0.99", "until 11 PM ET on Dec 26"],
+  ["America/Chicago", "2026-12-27T04:00:00Z", "$1.99", "until Jan 3"],
+  ["America/Chicago", "2027-01-04T03:59:00Z", "$1.99", "until Jan 3"],
   ["America/Halifax", "2026-12-23T12:00:00Z", "CA$2.99", "until Jan 3"],
-  ["America/Halifax", "2026-12-26T04:59:00Z", "CA$2.99", "until Jan 3"],
-  ["America/Halifax", "2026-12-26T05:00:00Z", "CA$0.99", "today only, Dec 26"],
-  ["America/Halifax", "2026-12-27T04:59:00Z", "CA$0.99", "today only, Dec 26"],
-  ["America/Halifax", "2026-12-27T05:00:00Z", "CA$2.99", "until Jan 3"],
-  ["America/Halifax", "2027-01-04T04:59:00Z", "CA$2.99", "until Jan 3"],
+  ["America/Halifax", "2026-12-26T03:59:00Z", "CA$2.99", "until Jan 3"],
+  ["America/Halifax", "2026-12-26T04:00:00Z", "CA$0.99", "until 11 PM ET on Dec 26"],
+  ["America/Halifax", "2026-12-27T03:59:00Z", "CA$0.99", "until 11 PM ET on Dec 26"],
+  ["America/Halifax", "2026-12-27T04:00:00Z", "CA$2.99", "until Jan 3"],
+  ["America/Halifax", "2027-01-04T03:59:00Z", "CA$2.99", "until Jan 3"],
   ["Europe/London", "2026-12-25T23:59:00Z", "£1.99", "the UK"],
   ["Europe/London", "2026-12-26T00:00:00Z", "£0.99", "today only, Dec 26"],
   ["Europe/London", "2026-12-27T00:00:00Z", "£1.99", "until Jan 3"],
@@ -51,15 +51,15 @@ const NONE = [
   ["Asia/Almaty", "2026-12-24T12:00:00Z"],
   ["Asia/Manila", "2026-12-24T12:00:00Z"],
   ["Europe/Paris", "2026-12-26T12:00:00Z"],
-  ["America/New_York", "2027-01-04T05:00:00Z"],
-  ["America/Toronto", "2027-01-04T05:00:00Z"],
+  ["America/New_York", "2027-01-04T04:00:00Z"],
+  ["America/Toronto", "2027-01-04T04:00:00Z"],
   ["Europe/London", "2027-01-04T00:00:00Z"],
   ["America/New_York", "2027-03-01T12:00:00Z"]
 ];
 const FLIPS = [
-  ["America/New_York", "2026-12-26T04:00:00Z", 2, "$0.99"],
-  ["America/New_York", "2026-12-27T04:00:00Z", 2, "$1.99"],
-  ["America/New_York", "2027-01-04T04:00:00Z", 2, null],
+  ["America/New_York", "2026-12-26T03:00:00Z", 2, "$0.99"],
+  ["America/New_York", "2026-12-27T03:00:00Z", 2, "$1.99"],
+  ["America/New_York", "2027-01-04T03:00:00Z", 2, null],
   ["Europe/London", "2027-01-03T23:00:00Z", 2, null]
 ];
 

@@ -1,6 +1,6 @@
 /* Holiday Sale 2026 on / and /produce/: shows the sale price in each sale country, then puts
    the page back. US, Canada and UK to Jan 3, with a 24-hour flash on Dec 26. Every other country
-   always sees the normal page. Does nothing after 2027-01-04T05:00Z; safe to remove with its tags. */
+   always sees the normal page. Does nothing after 2027-01-04T04:00Z; safe to remove with its tags. */
 (() => {
   "use strict";
 
@@ -17,19 +17,19 @@
     return Object.keys(ZONES).find(code => ZONES[code].split(" ").includes(zone)) || null;
   }
 
-  // Midnight Eastern in the US and Canada, midnight UK time in the UK.
-  const schedule = (sale, flash, hour) => {
+  // Apple switches US and Canada prices at 04:00Z (11 PM Eastern), UK prices at midnight UK time.
+  const schedule = (sale, flash, hour, flashUntil) => {
     const day = (date) => Date.parse(`${date}T${hour}:00:00Z`);
     return [
       { kind: "sale", price: sale, from: day("2026-12-23"), to: day("2026-12-26"), until: "until Jan 3" },
-      { kind: "flash", price: flash, from: day("2026-12-26"), to: day("2026-12-27"), until: "today only, Dec 26" },
+      { kind: "flash", price: flash, from: day("2026-12-26"), to: day("2026-12-27"), until: flashUntil },
       { kind: "sale", price: sale, from: day("2026-12-27"), to: day("2027-01-04"), until: "until Jan 3" },
     ];
   };
   const OFFERS = {
-    US: { place: "the US", was: "$4.99", windows: schedule("$1.99", "$0.99", "05") },
-    CA: { place: "Canada", was: "CA$6.99", windows: schedule("CA$2.99", "CA$0.99", "05") },
-    GB: { place: "the UK", was: "£4.99", windows: schedule("£1.99", "£0.99", "00") },
+    US: { place: "the US", was: "$4.99", windows: schedule("$1.99", "$0.99", "04", "until 11 PM ET on Dec 26") },
+    CA: { place: "Canada", was: "CA$6.99", windows: schedule("CA$2.99", "CA$0.99", "04", "until 11 PM ET on Dec 26") },
+    GB: { place: "the UK", was: "£4.99", windows: schedule("£1.99", "£0.99", "00", "today only, Dec 26") },
   };
   const PRODUCTS = {
     "6794948298": "all 23 animals in ClayPals: Toddler Puzzles",
@@ -37,7 +37,7 @@
   };
 
   function selectPromo(country, now) {
-    const offer = Object.hasOwn(OFFERS, country || "") ? OFFERS[country] : null;
+    const offer = OFFERS[country] || null;
     return offer?.windows.find((w) => now >= w.from && now < w.to) || null;
   }
 
